@@ -1,0 +1,122 @@
+version: "3.9"
+
+networks:
+  farmanet:
+    external: true  # la red ya existe (overlay attachable)
+
+volumes:
+  dbdata:
+
+services:
+  db:
+    image: mariadb:10.11
+    environment:
+      MYSQL_ROOT_PASSWORD: amymysql
+    volumes:
+      - dbdata:/var/lib/mysql
+      - ./db:/docker-entrypoint-initdb.d:ro
+    networks:
+      - farmanet
+    deploy:
+      placement:
+        constraints:
+          - node.hostname == servidorUbuntu1
+
+  compras:
+    image: yuan0124/compras-back:1.0
+    environment:
+      DB_HOST: db
+      DB_USER: root
+      DB_PASSWORD: amymysql
+      DB_NAME: compras
+      DB_PORT: "3306"
+      USUARIOS_BASE: "http://usuarios:3005/api/usuarios"
+      INVENTARIO_BASE: "http://inventario:3003/api/inventario"
+      PORT: "3002"
+    networks:
+      - farmanet
+    ports:
+      - "3002:3002"
+    deploy:
+      replicas: 1
+      restart_policy:
+        condition: on-failure
+      placement:
+        constraints:
+          - node.hostname == servidorUbuntu1
+
+  inventario:
+    image: yuan0124/inventario-back:1.2
+    environment:
+      DB_HOST: db
+      DB_USER: root
+      DB_PASSWORD: amymysql
+      DB_NAME: inventario
+      DB_PORT: "3306"
+      PORT: "3003"
+    networks:
+      - farmanet
+    ports:
+      - "3003:3003"
+    deploy:
+      replicas: 1
+      restart_policy:
+        condition: on-failure
+      placement:
+        constraints:
+          - node.hostname == servidorUbuntu1
+
+  ventas:
+    image: yuan0124/ventas-back:1.0
+    environment:
+      DB_HOST: db
+      DB_USER: root
+      DB_PASSWORD: amymysql
+      DB_NAME: ventas
+      DB_PORT: "3306"
+      PORT: "3004"
+    networks:
+      - farmanet
+    ports:
+      - "3004:3004"
+    deploy:
+      replicas: 1
+      restart_policy:
+        condition: on-failure
+      placement:
+        constraints:
+          - node.hostname == servidorUbuntu1
+
+  usuarios:
+    image: yuan0124/usuarios-back:1.2
+    environment:
+      DB_HOST: db
+      DB_USER: root
+      DB_PASSWORD: amymysql
+      DB_NAME: usuarios
+      DB_PORT: "3306"
+      PORT: "3005"
+    networks:
+      - farmanet
+    ports:
+      - "3005:3005"
+    deploy:
+      replicas: 1
+      restart_policy:
+        condition: on-failure
+      placement:
+        constraints:
+          - node.hostname == servidorUbuntu1
+
+  front:
+    image: yuan0124/front-web:1.0
+    networks:
+      - farmanet
+    ports:
+      - "8080:80"
+    deploy:
+      replicas: 1
+      placement:
+        constraints:
+          - node.hostname == servidorUbuntu2
+
